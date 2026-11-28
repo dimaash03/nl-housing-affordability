@@ -246,3 +246,35 @@ different decisions (stage-2 QA H-2); #2 keeps D-018…D-021 and the proposals o
 - **Alternatives:** `.pbix` only (simplest, but no diff and no automated check); field parameter for the switch (cannot feed other measures or conditional formatting); DuckDB ODBC in DirectQuery (needs a driver in the VM, slower, and the marts are small enough to import); computing ranks and panel rank changes only in SQL (ranks are in the mart; the panel rank change depends on the selected year pair, so it is a measure).
 - **Limitations:** the TMDL was written and checked outside Power BI (JSON schemas, `check-powerbi`), but not yet opened in Desktop; the first open and the CHECKS.md comparison are the acceptance test. After Desktop's first save, Desktop is the editor of the model; the scaffold is only for new mart tables.
 - **Status:** proposed (PR: stage 5 Power BI model).
+
+## D-040 — Q4 scenarios: parameters, presentation over grids, optional DNB series
+- **Decision:** Business question 4 is answered in `notebooks/02_mortgage_scenarios.ipynb` with the formulas in
+  `src/nl_housing/scenarios.py` (tested offline) and every parameter in `config/scenarios.yaml`:
+  1. **Payment:** 30-year annuity on 100 % of the group's average sale price, rate grid 2–6 % in 0.5 pp steps, reference
+     rate 4 % for single-number tables (D-013). Payment share = yearly payment ÷ median disposable income, for both
+     income bases (D-038).
+  2. **Break-even rate:** the rate at which the headline-year price gives the base-year payment share at the reference
+     rate. It turns "prices grew faster than incomes" into a rate: how far rates would have had to fall.
+  3. **Upfront costs:** `transfer_tax_rate * price + other_costs_eur`, two buyer profiles (starter 0 %, standard 2 %),
+     `other_costs_eur = 5 000` as a placeholder, savings rate 5 / 10 / 15 % of median income (reference 10 %).
+  4. **Historical rates (stretch):** the owner downloads the monthly DNB rate on new residential mortgages and saves it
+     unchanged in `data/external/` (gitignored). The column mapping in the config is filled in after the real file is
+     seen; the notebook uses the yearly mean of the monthly rates. Without the file, section 4 is skipped.
+  5. **Findings** are rendered from code and guarded by asserts (D-033). A finding only states what holds over the whole
+     grid; where it does not (e.g. G4 vs Rest of NL saving years under every combination), the sentence says so.
+- **Rationale:** Each parameter is a choice, not a measurement. Showing results over a grid lets a reader see which
+  conclusions depend on the choice. Two structural facts drive the presentation: the G4 ÷ Rest of NL ratio of payment
+  shares equals the PTI ratio at every rate (the rate cannot change relative affordability, only the absolute gap), and
+  without the price-linked transfer tax the upfront cost is a fixed amount, so the regional gap in saving years comes
+  almost entirely from the tax. Both are checked by asserts on the data.
+- **Alternatives:** one "typical" rate and savings rate (simpler, but every headline would hang on an unsourced number);
+  a mart table `fct_mortgage_scenarios` (not needed until the dashboard shows scenarios; the formulas are in one module
+  and can feed a mart later); modelling the starters' price cap and the historical transfer-tax changes (needs sourced
+  rules per year: owner to verify first); the ECB MIR series instead of DNB (same underlying bank reporting; DNB is the
+  national source the README names).
+- **Owner decisions needed:** (1) verify the transfer-tax rates and the starters' exemption at belastingdienst.nl;
+  (2) replace `other_costs_eur` with a sourced figure or keep it as a stated placeholder; (3) whether the DNB stretch is
+  worth the download (section 4).
+- **Limitations:** gross payment vs net income; no income-based borrowing limit (the "borrowing gap" stays a D-013
+  stretch); constant parameters over 2011–2025; savings rate ignores the rent paid while saving.
+- **Status:** proposed (PR: Q4 mortgage scenarios notebook).

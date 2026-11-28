@@ -2,7 +2,7 @@ PYTHON ?= python3
 VENV   := .venv
 BIN    := $(VENV)/bin
 
-.PHONY: setup setup-locked lock ingest load transform check export check-powerbi build reproduce notebook test lint format clean-data help
+.PHONY: setup setup-locked lock ingest load transform check export check-powerbi build reproduce notebook notebook-scenarios test lint format clean-data help
 
 # Extra pytest arguments, e.g. in a sandbox that blocks local sockets:  make test PYTEST_ARGS='-m "not loopback"'
 PYTEST_ARGS ?=
@@ -72,6 +72,11 @@ notebook:  ## Run the analysis notebook top to bottom in place (asserts, figures
 	$(BIN)/jupyter nbconvert --to notebook --execute --inplace \
 		--ExecutePreprocessor.timeout=600 --ExecutePreprocessor.record_timing=False \
 		notebooks/01_affordability_findings.ipynb
+
+notebook-scenarios:  ## Run the mortgage-rate / upfront-cost scenario notebook in place (Q4, config/scenarios.yaml)
+	$(BIN)/jupyter nbconvert --to notebook --execute --inplace \
+		--ExecutePreprocessor.timeout=600 --ExecutePreprocessor.record_timing=False \
+		notebooks/02_mortgage_scenarios.ipynb
 
 test:  ## Run the offline unit tests (PYTEST_ARGS=... for extra pytest options)
 	$(BIN)/python -m pytest $(PYTEST_ARGS)

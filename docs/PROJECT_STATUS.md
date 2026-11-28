@@ -61,6 +61,12 @@ Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star
   lint clean, all PBIP JSON files valid against Microsoft's schemas. **Not verified:** opening the TMDL in Power BI
   Desktop and the DAX results (no Power BI outside the VM; loading Microsoft's TOM library here was not permitted).
 
+- 2026-11-28 (business question 4, D-040): `notebooks/02_mortgage_scenarios.ipynb` (payment share over a 2–6 % rate
+  grid, break-even rate vs the base year, years of saving for the upfront costs by buyer profile and savings rate,
+  optional DNB historical rates), formulas in `src/nl_housing/scenarios.py` (19 offline tests), parameters in
+  `config/scenarios.yaml`, `make notebook-scenarios`. CBS is not reachable from the agent environment, so the notebook
+  was only smoke-run on a synthetic database (with and without a rate file) and is committed without outputs.
+
 ## Next steps (towards the dashboard)
 1. Owner: review the stage 5 PR; on the Mac `make build` (22/22 + check-powerbi), share the repo with the VM, open
    `powerbi/nl_housing_affordability.pbip`, set `MartsFolder` if needed, refresh, compare the *Model checks* page with
@@ -69,14 +75,16 @@ Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star
 2. Owner builds the visuals page by page (layout in `powerbi/README.md` §3); Claude reviews screenshots.
 3. Map page after `make setup-geo && make geo` on the Mac.
 4. Teach-back of the 7 reviewer questions of PR #13 (question 1 explained 2026-11-28, owner's restatement pending);
-   Q4 mortgage scenarios notebook (`02_mortgage_scenarios.ipynb`) — owner to decide.
+   Q4 notebook (`02_mortgage_scenarios.ipynb`, D-040): `make build && make notebook-scenarios` on the Mac, review the
+   findings, decide the D-040 parameters, commit the executed notebook and `docs/figures/04_*.png`.
 5. Public one-page case-study site (GitHub Pages) at the end.
 
 ## Open items
 - Owner: `make setup-geo && make geo` on the Mac (PDOK), then commit `data/reference/municipalities_2026.*`.
 - Owner: `make lock` on the Mac (P-6: the lock was generated on Linux / Python 3.13).
 - PDOK licence (D-014) — confirm before committing the boundary file.
-- Historical mortgage-rate series (D-013, stretch) — owner downloads from DNB manually.
+- Historical mortgage-rate series (D-013 / D-040, stretch) — owner downloads the monthly DNB rate on new mortgages into
+  `data/external/` and shares the column names; Claude fills `historical_rates` in `config/scenarios.yaml`.
 - End of project: "defend your decisions" walkthrough of D-001…D-039 with the owner.
 
 ## Key facts (do not re-derive)

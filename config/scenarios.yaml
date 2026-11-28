@@ -1,0 +1,45 @@
+# Parameters of the mortgage-rate and upfront-cost scenarios (business question 4, D-013, D-040).
+# Read by src/nl_housing/scenarios.py and printed at the top of notebooks/02_mortgage_scenarios.ipynb.
+#
+# Every value below is an ASSUMPTION of the scenario, not a measured number. The notebook shows each
+# headline under a range of values (rate grid, savings-rate grid, two buyer profiles), so no single
+# assumption carries a finding on its own. Change a value here, then re-run `make notebook-scenarios`.
+
+mortgage:
+  rate_grid_pct: [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0]  # D-013: 2-6 % in 0.5 pp steps
+  term_years: 30                 # standard Dutch annuity term (D-013)
+  loan_to_value: 1.0             # 100 % of the average sale price is borrowed (D-013; the Dutch LTV cap)
+  reference_rate_pct: 4.0        # rate used for the single headline table; the grid shows the rest
+
+upfront_costs:
+  # Upfront cost = transfer_tax_rate * price + other_costs_eur. These costs cannot be financed at 100 % LTV,
+  # so the buyer has to save them (D-013).
+  # transfer_tax_rate: overdrachtsbelasting for a home the buyer will live in. The owner verifies the rates
+  # and the starters' exemption (age and price cap per year) at belastingdienst.nl before the PR is merged.
+  # The price cap of the exemption is NOT modelled: the "starter" profile is the best case.
+  profiles:
+    starter:
+      label: "Starter (transfer-tax exemption)"
+      transfer_tax_rate: 0.0
+    standard:
+      label: "Standard buyer (2 % transfer tax)"
+      transfer_tax_rate: 0.02
+  # Notary, valuation, mortgage advice, bank guarantee fee: one fixed amount for every year and region.
+  # Placeholder chosen by the analyst; the owner replaces it with a sourced figure (see D-040).
+  other_costs_eur: 5000
+  savings_rate_grid: [0.05, 0.10, 0.15]   # share of median disposable household income saved per year
+  reference_savings_rate: 0.10
+
+historical_rates:
+  # Optional (D-013 stretch). The original DNB download, saved unchanged under data/external/ (gitignored).
+  # file: null -> section 4 of the notebook is skipped. The column mapping is filled in once the real file
+  # has been seen, so the parser follows the published format instead of a guess.
+  file: null
+  source: null            # DNB table name / series id, as shown on dnb.nl
+  downloaded_on: null     # YYYY-MM-DD
+  date_column: null       # monthly period column
+  rate_column: null       # rate in % per year
+  series_column: null     # column with the rate-fixation period (null if the file has one series)
+  series_value: null      # the series to use, e.g. the total of all fixation periods
+  sep: ","
+  decimal: "."
