@@ -25,6 +25,9 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 *.duckdb
+# website data is generated from the marts by `make site` (D-040)
+site/data/*
+!site/data/.gitkeep
 *.duckdb.wal
 
 # --- Power BI temp / cache files (the .pbix itself IS committed) ---

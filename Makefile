@@ -2,7 +2,7 @@ PYTHON ?= python3
 VENV   := .venv
 BIN    := $(VENV)/bin
 
-.PHONY: setup setup-locked lock ingest load transform check export check-powerbi build reproduce notebook test lint format clean-data help
+.PHONY: setup setup-locked lock ingest load transform check export check-powerbi build reproduce notebook site serve-site test lint format clean-data help
 
 # Extra pytest arguments, e.g. in a sandbox that blocks local sockets:  make test PYTEST_ARGS='-m "not loopback"'
 PYTEST_ARGS ?=
@@ -53,6 +53,14 @@ check:  ## Run the SQL data tests (sql/tests/*.sql) against the built database
 
 export:  ## Export the marts tables to data/processed/marts/*.parquet (for Power BI)
 	$(BIN)/python -m nl_housing.export
+
+site:  ## Build the website data (site/data/site_data.json) from the exported marts (run `make export` first)
+	$(BIN)/python -m nl_housing.site
+
+SITE_PORT ?= 8000
+serve-site:  ## Serve the website at http://localhost:8000 (SITE_PORT=... to change); stop with Ctrl+C
+	@echo "Open http://localhost:$(SITE_PORT)/"
+	$(BIN)/python -m http.server $(SITE_PORT) --bind 127.0.0.1 --directory site
 
 check-powerbi:  ## Check the Power BI model (TMDL) against the exported Parquet files and lint its DAX references
 	$(BIN)/python -m nl_housing.powerbi check

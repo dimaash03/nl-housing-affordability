@@ -1,6 +1,6 @@
 # Project status
 
-**Last updated:** 2026-11-28
+**Last updated:** 2026-11-28 (website)
 **Current stage:** 5. Power BI — semantic model as code in PR (feat/powerbi-model); next: open in Power BI Desktop, verify, build the report pages
 
 Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star schema) → 4. Analysis (notebooks) → 5. Power BI dashboard → 6. Write-up (README insights, limitations).
@@ -61,6 +61,13 @@ Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star
   lint clean, all PBIP JSON files valid against Microsoft's schemas. **Not verified:** opening the TMDL in Power BI
   Desktop and the DAX results (no Power BI outside the VM; loading Microsoft's TOM library here was not permitted).
 
+- 2026-11-28 (website, branch `claude/project-thread-nibe0x`): static recruiter-facing site in `site/` answering
+  questions 1–3 (hero KPIs, G4 vs Rest of NL trends, provinces, rankings with filters / sorting / CSV and panel rank
+  change, price vs income growth scatter, municipality lookup with shareable URL, Q4 placeholder, method + sources).
+  Data from the marts via `python -m nl_housing.site` (`make site`, `make serve-site`), D-040 proposed. Built from the
+  owner's marts export of 2026-11-28; page figures match `docs/KEY_FINDINGS.md`. Checked in headless Chromium at
+  desktop and phone width (no console errors, no horizontal scroll). 200 tests (no geo extras), lint clean.
+
 ## Next steps (towards the dashboard)
 1. Owner: review the stage 5 PR; on the Mac `make build` (22/22 + check-powerbi), share the repo with the VM, open
    `powerbi/nl_housing_affordability.pbip`, set `MartsFolder` if needed, refresh, compare the *Model checks* page with
@@ -70,7 +77,8 @@ Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star
 3. Map page after `make setup-geo && make geo` on the Mac.
 4. Teach-back of the 7 reviewer questions of PR #13 (question 1 explained 2026-11-28, owner's restatement pending);
    Q4 mortgage scenarios notebook (`02_mortgage_scenarios.ipynb`) — owner to decide.
-5. Public one-page case-study site (GitHub Pages) at the end.
+5. Website: owner runs it locally (`make site && make serve-site`) and reviews; decide how Pages gets the data
+   (D-040 open question); add the Q4 section when the mortgage analysis is merged; optional map after `make geo`.
 
 ## Open items
 - Owner: `make setup-geo && make geo` on the Mac (PDOK), then commit `data/reference/municipalities_2026.*`.
