@@ -296,7 +296,7 @@ them in plain language, with their measured size where possible.
   this "mix effect" adds about 6 pp to price growth 2011–2024 (CBS quality-adjusted index 85792NED, notebook 3B).
 - **Income of all households**, renters included (D-003); the owner-occupier sensitivity changes the G4 picture
   (findings 1–2).
-- **No financing costs:** the PTI ignores mortgage rates; rate scenarios are business question 4 (D-013).
+- **No financing costs:** the PTI ignores mortgage rates; rate scenarios are business question 4 (`notebooks/02_mortgage_scenarios.ipynb`, D-013, D-040).
 - **Nominal values** in the PTI (price and income share the deflator); real values in 2025 euro are available for growth.
 - **Municipal reorganisations:** prices of merged municipalities are rebuilt on the 2026 map with owner-occupied-stock
   weights (D-007); 311 of 5 130 rows are harmonised. Group prices use each year's boundaries, so Weesp counts
