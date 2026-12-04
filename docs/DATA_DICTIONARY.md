@@ -160,15 +160,20 @@ Weesp before 2022 (limitation; group incomes use the 2026 division).
 
 Never average municipal ratios unweighted for a headline figure. Validation: the household-weighted mean of medians over all 342 municipalities must stay within 2 % of the official NL median for every year (2011: +0.57 %, 2024: +0.80 %).
 
-### Q4 scenario metrics (D-013)
+### Q4 scenario metrics (D-013, D-040)
 
-Parameters live in one config file (planned: `config/scenarios.yaml`) and are printed on the dashboard.
+Computed in `src/nl_housing/scenarios.py` and `notebooks/02_mortgage_scenarios.ipynb`, not stored in a mart.
+Parameters live in `config/scenarios.yaml` and are printed at the top of the notebook. Groups use the group price and
+group income of `fct_group_affordability` (D-016); every result is shown for both income bases (D-038).
 
 | Column | Definition |
 |---|---|
-| `monthly_payment_eur` | annuity `L * r / (1 - (1 + r)^-n)`, `L = avg_sale_price_eur` (100 % LTV), `r = rate / 12`, `n = 360`; computed for each rate of the scenario grid |
-| `payment_to_income_pct` | `100 * 12 * monthly_payment_eur / median_disposable_income_eur` (gross of mortgage-interest tax relief — stated as a limitation) |
-| `upfront_cost_saving_years` | `upfront_cost_share * avg_sale_price_eur / (savings_rate * median_disposable_income_eur)` |
+| `monthly_payment_eur` | annuity `L * r / (1 - (1 + r)^-n)`, `L = loan_to_value * avg_sale_price_eur` (100 %), `r = rate / 12`, `n = 12 * term_years` (360); for each rate of the grid |
+| `payment_to_income_pct` | `100 * 12 * monthly_payment_eur / median_disposable_income_eur` (gross of mortgage-interest tax relief; income is disposable, so this is an upper bound of the net burden) |
+| `upfront_cost_eur` | `transfer_tax_rate * avg_sale_price_eur + other_costs_eur` (profile `starter`: transfer tax 0; `standard`: 2 %) |
+| `upfront_cost_saving_years` | `upfront_cost_eur / (savings_rate * median_disposable_income_eur)`, savings rate 5 / 10 / 15 % |
+| break-even rate | rate at which the headline-year price gives the same payment share as the base year at the reference rate (bisection) |
+| historical `rate_pct` | yearly mean of the monthly DNB rate on new mortgages (optional; owner download in `data/external/`) |
 
 ### Data-quality flags
 

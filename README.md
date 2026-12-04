@@ -146,7 +146,7 @@ The steps depend on each other in this order; `make check` needs the tables that
 | `make check-powerbi` | Parquet files, `powerbi/*.SemanticModel` | — | `Power BI model: 7 tables, 50 measures, 4 relationships, 0 problem(s)` |
 | `make site` | Parquet files | `site/data/site_data.json` (~0.5 MB, gitignored) | `wrote site/data/site_data.json (342 municipalities, 18 groups, ...)` |
 | `make notebook` | built database | executed `notebooks/01_affordability_findings.ipynb`, `docs/figures/*.png`, `docs/KEY_FINDINGS.md`, README *Key insights* | no failing `assert`; on unchanged CBS data `git diff docs/KEY_FINDINGS.md README.md` is empty. Stop any open notebook kernel first, and stop it again before the next `make build` |
-| `make test` | — (no network) | — | with the geo extras (`make setup-geo`): `215 passed`; without them: `200 passed, 1 skipped` (the geo simplification module) |
+| `make test` | — (no network) | — | with the geo extras (`make setup-geo`): `234 passed`; without them: `219 passed, 1 skipped` (the geo simplification module) |
 
 CBS revises figures, so a later download can move numbers slightly; the checks are written as tolerances and
 rules, not as frozen values. If a check fails after a fresh download, its output lists the offending rows.
@@ -286,7 +286,7 @@ A static, interactive website in [`site/`](site/README.md) answers business ques
 reader: headline figures, G4 vs the rest of the Netherlands over time, sortable rankings with a CSV download, a
 price-growth vs income-growth scatter, and a lookup for every municipality (PTI trend, rank, position among all
 municipalities). Every chart follows the income-basis switch (D-038). It reads one JSON file built from the marts
-(`make site`, D-040) and needs no server-side code, so it can be published on GitHub Pages. Run it locally:
+(`make site`, D-041) and needs no server-side code, so it can be published on GitHub Pages. Run it locally:
 `make export && make site && make serve-site`, then open <http://localhost:8000>. Question 4 has a placeholder.
 
 ## Dashboard
@@ -309,7 +309,7 @@ them in plain language, with their measured size where possible.
   this "mix effect" adds about 6 pp to price growth 2011–2024 (CBS quality-adjusted index 85792NED, notebook 3B).
 - **Income of all households**, renters included (D-003); the owner-occupier sensitivity changes the G4 picture
   (findings 1–2).
-- **No financing costs:** the PTI ignores mortgage rates; rate scenarios are business question 4 (D-013).
+- **No financing costs:** the PTI ignores mortgage rates; rate scenarios are business question 4 (`notebooks/02_mortgage_scenarios.ipynb`, D-013, D-040).
 - **Nominal values** in the PTI (price and income share the deflator); real values in 2025 euro are available for growth.
 - **Municipal reorganisations:** prices of merged municipalities are rebuilt on the 2026 map with owner-occupied-stock
   weights (D-007); 311 of 5 130 rows are harmonised. Group prices use each year's boundaries, so Weesp counts

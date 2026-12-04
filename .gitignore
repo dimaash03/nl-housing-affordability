@@ -24,6 +24,8 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+# manual downloads (DNB mortgage rates, D-040): never committed
+data/external/
 *.duckdb
 # website data is generated from the marts by `make site` (D-040)
 site/data/*

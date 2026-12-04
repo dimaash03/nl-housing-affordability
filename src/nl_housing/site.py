@@ -3,7 +3,7 @@
 The website answers the business questions in the browser without a server, so it can be hosted on GitHub
 Pages. Its only input is ``site/data/site_data.json``, written by this module from the Parquet files of
 ``make export`` (``data/processed/marts/*.parquet``). Every number on the site is either a value from the marts
-or computed here from them (D-040): the page itself only filters, sorts and draws.
+or computed here from them (D-041): the page itself only filters, sorts and draws.
 
 Layout of the JSON (arrays under ``series`` are aligned with ``meta.years``)::
 

@@ -247,7 +247,39 @@ different decisions (stage-2 QA H-2); #2 keeps D-018…D-021 and the proposals o
 - **Limitations:** the TMDL was written and checked outside Power BI (JSON schemas, `check-powerbi`), but not yet opened in Desktop; the first open and the CHECKS.md comparison are the acceptance test. After Desktop's first save, Desktop is the editor of the model; the scaffold is only for new mart tables.
 - **Status:** proposed (PR: stage 5 Power BI model).
 
-## D-040 — Public website: static page fed by one JSON file built from the marts
+## D-040 — Q4 scenarios: parameters, presentation over grids, optional DNB series
+- **Decision:** Business question 4 is answered in `notebooks/02_mortgage_scenarios.ipynb` with the formulas in
+  `src/nl_housing/scenarios.py` (tested offline) and every parameter in `config/scenarios.yaml`:
+  1. **Payment:** 30-year annuity on 100 % of the group's average sale price, rate grid 2–6 % in 0.5 pp steps, reference
+     rate 4 % for single-number tables (D-013). Payment share = yearly payment ÷ median disposable income, for both
+     income bases (D-038).
+  2. **Break-even rate:** the rate at which the headline-year price gives the base-year payment share at the reference
+     rate. It turns "prices grew faster than incomes" into a rate: how far rates would have had to fall.
+  3. **Upfront costs:** `transfer_tax_rate * price + other_costs_eur`, two buyer profiles (starter 0 %, standard 2 %),
+     `other_costs_eur = 5 000` as a placeholder, savings rate 5 / 10 / 15 % of median income (reference 10 %).
+  4. **Historical rates (stretch):** the owner downloads the monthly DNB rate on new residential mortgages and saves it
+     unchanged in `data/external/` (gitignored). The column mapping in the config is filled in after the real file is
+     seen; the notebook uses the yearly mean of the monthly rates. Without the file, section 4 is skipped.
+  5. **Findings** are rendered from code and guarded by asserts (D-033). A finding only states what holds over the whole
+     grid; where it does not (e.g. G4 vs Rest of NL saving years under every combination), the sentence says so.
+- **Rationale:** Each parameter is a choice, not a measurement. Showing results over a grid lets a reader see which
+  conclusions depend on the choice. Two structural facts drive the presentation: the G4 ÷ Rest of NL ratio of payment
+  shares equals the PTI ratio at every rate (the rate cannot change relative affordability, only the absolute gap), and
+  without the price-linked transfer tax the upfront cost is a fixed amount, so the regional gap in saving years comes
+  almost entirely from the tax. Both are checked by asserts on the data.
+- **Alternatives:** one "typical" rate and savings rate (simpler, but every headline would hang on an unsourced number);
+  a mart table `fct_mortgage_scenarios` (not needed until the dashboard shows scenarios; the formulas are in one module
+  and can feed a mart later); modelling the starters' price cap and the historical transfer-tax changes (needs sourced
+  rules per year: owner to verify first); the ECB MIR series instead of DNB (same underlying bank reporting; DNB is the
+  national source the README names).
+- **Owner decisions needed:** (1) verify the transfer-tax rates and the starters' exemption at belastingdienst.nl;
+  (2) replace `other_costs_eur` with a sourced figure or keep it as a stated placeholder; (3) whether the DNB stretch is
+  worth the download (section 4).
+- **Limitations:** gross payment vs net income; no income-based borrowing limit (the "borrowing gap" stays a D-013
+  stretch); constant parameters over 2011–2025; savings rate ignores the rent paid while saving.
+- **Status:** proposed (PR: Q4 mortgage scenarios notebook).
+
+## D-041 — Public website: static page fed by one JSON file built from the marts
 - **Decision:** The recruiter-facing website (`site/`) is a static single page in plain HTML, CSS and JavaScript with hand-written SVG charts, no framework and no external requests. Its only data input is `site/data/site_data.json`, written by `python -m nl_housing.site` (`make site`) from the exported mart Parquet files. Headline figures are computed in SQL in that module for both income bases; the page only filters, sorts, divides (ratio line, 2011 = 100 indices, owner income growth) and draws. The default income basis is all households with a switch to owner-occupiers on every view (D-038); rank changes use the panel method (D-035). The generated JSON is gitignored like all other generated data.
 - **Rationale:** GitHub Pages (planned for the end of the project) serves only static files, and a recruiter should open one link and see results instantly, without a running server or a Power BI licence. One build step from the marts keeps a single source of truth: no number is typed into the page, and a CBS revision flows through `make build && make site`. No chart library means no CDN dependency, nothing to vendor or update, and the page works offline; the charts needed (lines, a scatter, a strip, bar lists) are small enough to write by hand.
 - **Alternatives:** Streamlit / Dash (Python only, but needs a running server and cold-starts on free hosting); Observable Framework or a React build (nicer tooling, but a Node build chain for a one-page site); Chart.js / Plotly from a CDN (less code, but an external dependency loaded by every visitor, and a heavy bundle in the case of Plotly); Power BI "Publish to web" (public by design and not allowed for every tenant; no control over layout or mobile view); reading Parquet in the browser with DuckDB-WASM (elegant, but a large WebAssembly download for 0.5 MB of data).

@@ -37,7 +37,7 @@ ranking on the page. Default: all households. The selected basis and municipalit
 ## Where the numbers come from
 
 `python -m nl_housing.site` (`src/nl_housing/site.py`) reads the five exported mart files and writes one JSON file
-(D-040):
+(D-041):
 
 - `meta`: years, base / headline / latest year, preliminary years, CBS source tables (from `config/cbs_tables.yaml`)
 - `headline`: hero figures computed in SQL for both income bases (national PTI change and peak, G4 ÷ Rest of NL
@@ -53,7 +53,7 @@ income levels), the panel rank change, and counts over the filtered table. The f
 
 `site/data/` is gitignored like all generated data. Publishing on GitHub Pages therefore needs either a deploy
 workflow that builds the data, or a decision to commit the generated JSON for the published version (open
-question in D-040).
+question in D-041).
 
 ## Files
 
