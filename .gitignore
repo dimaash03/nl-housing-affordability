@@ -27,6 +27,9 @@ data/processed/*
 # manual downloads (DNB mortgage rates, D-040): never committed
 data/external/
 *.duckdb
+# website data is generated from the marts by `make site` (D-040)
+site/data/*
+!site/data/.gitkeep
 *.duckdb.wal
 
 # --- Power BI temp / cache files (the .pbix itself IS committed) ---
