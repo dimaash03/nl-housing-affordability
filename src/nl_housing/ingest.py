@@ -13,7 +13,7 @@ For every table in the config this writes::
 Why plain ``requests`` instead of ``cbsodata.get_data``: ``get_data`` replaces
 dimension codes (e.g. ``GM0363``) with their labels (``Amsterdam``). For a
 reproducible pipeline we keep the stable codes in the fact data and the labels in
-separate dimension tables, which map 1:1 to the Power BI star schema.
+separate dimension tables, which map 1:1 to the star schema.
 
 Robustness: all requests go through :func:`build_session`, a ``requests.Session``
 whose adapter retries transient failures (HTTP 429/500/502/503/504 and connection

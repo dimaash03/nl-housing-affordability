@@ -245,7 +245,7 @@ different decisions (stage-2 QA H-2); #2 keeps D-018…D-021 and the proposals o
 - **Rationale:** A `.pbix` is a zip that git cannot diff: a reviewer (or an interviewer) cannot see what changed in a measure. TMDL makes the model reviewable and testable without Windows. A field parameter would only swap fields inside a visual; the switch must also drive measures built on other measures (rank change, G4 ÷ rest, share of municipalities), map colours and subtitles, which a disconnected table does with one code path. Blank-above-grain ratio measures make it impossible to show an average of municipal PTIs as a group value (D-016).
 - **Alternatives:** `.pbix` only (simplest, but no diff and no automated check); field parameter for the switch (cannot feed other measures or conditional formatting); DuckDB ODBC in DirectQuery (needs a driver in the VM, slower, and the marts are small enough to import); computing ranks and panel rank changes only in SQL (ranks are in the mart; the panel rank change depends on the selected year pair, so it is a measure).
 - **Limitations:** the TMDL was written and checked outside Power BI (JSON schemas, `check-powerbi`), but not yet opened in Desktop; the first open and the CHECKS.md comparison are the acceptance test. After Desktop's first save, Desktop is the editor of the model; the scaffold is only for new mart tables.
-- **Status:** proposed (PR: stage 5 Power BI model).
+- **Status:** superseded by D-042 (2026-12-12): the model was never opened in Desktop and was removed from the repository; it stays in the git history (PR #15).
 
 ## D-040 — Q4 scenarios: parameters, presentation over grids, optional DNB series
 - **Decision:** Business question 4 is answered in `notebooks/02_mortgage_scenarios.ipynb` with the formulas in
@@ -277,11 +277,47 @@ different decisions (stage-2 QA H-2); #2 keeps D-018…D-021 and the proposals o
   worth the download (section 4).
 - **Limitations:** gross payment vs net income; no income-based borrowing limit (the "borrowing gap" stays a D-013
   stretch); constant parameters over 2011–2025; savings rate ignores the rent paid while saving.
-- **Status:** proposed (PR: Q4 mortgage scenarios notebook).
+- **Update 2026-12-12 (review before publication).** Two assumptions changed a finding, so both are now modelled:
+  1. **Starters' exemption price cap.** The starter profile pays 0 % only from 2021 and only when the price is at or below
+     that year's cap (2021–2022 EUR 400 000, 2023 EUR 440 000, 2024 EUR 510 000, 2025 EUR 525 000; sources and check date
+     in `config/scenarios.yaml`), otherwise 2 %. The cap is tested against the region's average price. In 2024 the
+     average G4 home (EUR 516 003) is above the cap and the average Rest of NL home below it, so the exemption
+     **widens** the regional gap (3.6 vs 1.0 years) instead of narrowing it, as the first version said.
+  2. **Other costs in constant euro.** `other_costs_eur = 5 000` is now in 2025 euro and moved to each year with the CPI
+     (`cpi_2025_index`). With a fixed nominal amount, 2011 looked more expensive than it was, and the notebook said the
+     saving time fell in all four groups since 2011; in constant euro it rose in all four.
+  The amount itself stays an analyst assumption (no single official figure for notary, valuation, advice and NHG fee);
+  the README and the notebook label it so. The starter time series is no longer drawn: testing a cap against a regional
+  average creates jumps that say more about the average than about buyers; the chart compares both profiles in 2024.
+  Verified: the notebook was re-executed on the owner's CBS build of 2026-11-28; before the change, a re-run reproduced
+  every text output of the committed notebook and both `docs/figures/04_*.png` pixel for pixel.
+  **Alternatives:** keep the cap out and call the starter profile a best case (hides that the best case does not apply
+  to the average G4 home); test the cap per municipality and report the share of municipalities above it (done in the
+  finding text as a count: 81 of 342 in 2024); a sourced cost figure from a bank calculator (not an official source).
+- **Status:** proposed, updated 2026-12-12 (owner to confirm the parameters; DNB section 4 not pursued).
 
 ## D-041 — Public website: static page fed by one JSON file built from the marts
 - **Decision:** The recruiter-facing website (`site/`) is a static single page in plain HTML, CSS and JavaScript with hand-written SVG charts, no framework and no external requests. Its only data input is `site/data/site_data.json`, written by `python -m nl_housing.site` (`make site`) from the exported mart Parquet files. Headline figures are computed in SQL in that module for both income bases; the page only filters, sorts, divides (ratio line, 2011 = 100 indices, owner income growth) and draws. The default income basis is all households with a switch to owner-occupiers on every view (D-038); rank changes use the panel method (D-035). The generated JSON is gitignored like all other generated data.
 - **Rationale:** GitHub Pages (planned for the end of the project) serves only static files, and a recruiter should open one link and see results instantly, without a running server or a Power BI licence. One build step from the marts keeps a single source of truth: no number is typed into the page, and a CBS revision flows through `make build && make site`. No chart library means no CDN dependency, nothing to vendor or update, and the page works offline; the charts needed (lines, a scatter, a strip, bar lists) are small enough to write by hand.
 - **Alternatives:** Streamlit / Dash (Python only, but needs a running server and cold-starts on free hosting); Observable Framework or a React build (nicer tooling, but a Node build chain for a one-page site); Chart.js / Plotly from a CDN (less code, but an external dependency loaded by every visitor, and a heavy bundle in the case of Plotly); Power BI "Publish to web" (public by design and not allowed for every tenant; no control over layout or mobile view); reading Parquet in the browser with DuckDB-WASM (elegant, but a large WebAssembly download for 0.5 MB of data).
-- **Open question (owner):** for GitHub Pages, either (a) a Pages workflow that runs the pipeline and `make site` before deploying (always fresh, but needs CBS access in CI and changes `.github/workflows`), or (b) commit the generated JSON for the published version (simple, but a data file in git, an exception to the "never commit data" rule).
-- **Status:** proposed (PR: website).
+- **Publication (owner decision 2026-12-12):** a manual workflow (`.github/workflows/pages.yml`, "Publish website") runs `make reproduce` (ingest from CBS, 22 data checks) and `make site`, then deploys `site/` to GitHub Pages. The JSON stays out of git.
+- **Why:** keeps the hard rule "never commit data files" without an exception, and every published number is rebuilt by code from CBS. Manual trigger only, so a CBS outage cannot break a push, and a failing data check stops the deploy with the previous version still online.
+- **Alternatives:** (b) commit the generated JSON and only copy `site/` in the workflow (simplest and deterministic, but a data file in git, an exception to the rule); (c) attach the JSON to a GitHub release and download it in the workflow (no data in git and no CBS dependency at deploy, but one more manual step per data update).
+- **Trade-off:** the site can show a newer CBS revision than the committed notebook outputs and README; the manual `pipeline` job of CI flags that by diffing the generated key findings.
+- **Status:** approved 2026-12-12 (owner).
+
+## D-042 — Power BI dropped; the static website is the presentation layer
+- **Decision (owner, 2026-12-12):** Remove the Power BI project (`powerbi/`), its generator and checks
+  (`src/nl_housing/powerbi.py`, `tests/test_powerbi.py`, `make check-powerbi`, the CI control-value step). The marts keep
+  the star schema and the Parquet export, which the website build reads. D-039 is superseded.
+- **Rationale:** The model was written and checked as code but never opened in Power BI Desktop, and its DAX results
+  were never compared with the control values; the report pages were empty. Presenting it as a dashboard would promise
+  something that was not verified. The website already answers questions 1–3 from the same marts, works without a
+  licence or a Windows VM, and is one link for a recruiter.
+- **Alternatives:** finish the dashboard in Desktop (days of work in the VM for a second presentation of the same
+  findings); keep the folder labelled as an unverified model (honest, but leaves untested code, a CI step and a make
+  target for a tool the project no longer uses).
+- **Consequences:** D-038's dashboard requirements now apply to the website (income-basis switch, all households by
+  default). Columns added for Power BI (`group_name_sort`, `pti_owner_rank_desc`, owner-occupier group income) stay:
+  the website and the notebooks use them. The model is still in the git history (PR #15).
+- **Status:** approved 2026-12-12 (owner).

@@ -2,7 +2,7 @@ PYTHON ?= python3
 VENV   := .venv
 BIN    := $(VENV)/bin
 
-.PHONY: setup setup-locked lock ingest load transform check export check-powerbi build reproduce notebook notebook-scenarios site serve-site test lint format clean-data help
+.PHONY: setup setup-locked lock ingest load transform check export build reproduce notebook notebook-scenarios site serve-site test lint format clean-data help
 
 # Extra pytest arguments, e.g. in a sandbox that blocks local sockets:  make test PYTEST_ARGS='-m "not loopback"'
 PYTEST_ARGS ?=
@@ -51,7 +51,7 @@ transform:  ## Build the SQL models (sql/models.yaml order) into schemas staging
 check:  ## Run the SQL data tests (sql/tests/*.sql) against the built database
 	$(BIN)/python -m nl_housing.check
 
-export:  ## Export the marts tables to data/processed/marts/*.parquet (for Power BI)
+export:  ## Export the marts tables to data/processed/marts/*.parquet (input of the website)
 	$(BIN)/python -m nl_housing.export
 
 site:  ## Build the website data (site/data/site_data.json) from the exported marts (run `make export` first)
@@ -62,15 +62,11 @@ serve-site:  ## Serve the website at http://localhost:8000 (SITE_PORT=... to cha
 	@echo "Open http://localhost:$(SITE_PORT)/"
 	$(BIN)/python -m http.server $(SITE_PORT) --bind 127.0.0.1 --directory site
 
-check-powerbi:  ## Check the Power BI model (TMDL) against the exported Parquet files and lint its DAX references
-	$(BIN)/python -m nl_housing.powerbi check
-
-build:  ## load -> transform -> check -> export -> check-powerbi (data/raw/ must already be downloaded)
+build:  ## load -> transform -> check -> export (data/raw/ must already be downloaded)
 	$(MAKE) load
 	$(MAKE) transform
 	$(MAKE) check
 	$(MAKE) export
-	$(MAKE) check-powerbi
 
 reproduce:  ## Full run from an empty data/ folder: ingest + build (needs internet for CBS)
 	$(MAKE) ingest

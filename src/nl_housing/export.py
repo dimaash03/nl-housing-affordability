@@ -1,8 +1,8 @@
-"""Export the ``marts`` schema to Parquet for Power BI and the website.
+"""Export the ``marts`` schema to Parquet for the website and any BI tool.
 
-Power BI Desktop runs in a Windows VM without a DuckDB driver, so every mart table is written to
-``data/processed/marts/<table>.parquet`` and imported with Power Query (see ``powerbi/README.md``).
-Parquet keeps column types (integers, doubles, booleans), unlike CSV.
+Every mart table is written to ``data/processed/marts/<table>.parquet``, the input of ``nl_housing.site``
+(``make site``); a BI tool without a DuckDB driver can import the same files. Parquet keeps column types
+(integers, doubles, booleans), unlike CSV.
 
 The export is idempotent: each file is overwritten, and files of tables that no longer exist in
 ``marts`` are removed so the folder always mirrors the database.

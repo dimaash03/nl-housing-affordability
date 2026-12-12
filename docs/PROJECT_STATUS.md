@@ -1,9 +1,11 @@
 # Project status
 
-**Last updated:** 2026-11-28 (website)
-**Current stage:** 5. Power BI — semantic model as code merged (PR #15); next: open in Power BI Desktop, verify, build the report pages
+**Last updated:** 2026-12-12 (finish without Power BI)
+**Current stage:** 6. Write-up and publication — analysis complete (questions 1–4), Power BI dropped (D-042); next:
+publish the website on GitHub Pages and check it in a browser.
 
-Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star schema) → 4. Analysis (notebooks) → 5. Power BI dashboard → 6. Write-up (README insights, limitations).
+Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star schema) → 4. Analysis (notebooks) →
+5. Presentation (static website; Power BI dropped) → 6. Write-up and publication.
 
 ## Done
 - Stage 1 (PR #1): sources verified, data dictionary, decisions D-001…D-017.
@@ -74,26 +76,33 @@ Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star
   owner's marts export of 2026-11-28; page figures match `docs/KEY_FINDINGS.md`. Checked in headless Chromium at
   desktop and phone width (no console errors, no horizontal scroll). 200 tests (no geo extras), lint clean. Merged with main after PR #17 (Q4): decision renumbered D-041, 219 tests.
 
-## Next steps (towards the dashboard)
-1. Owner: on the Mac `make build` (22/22 + check-powerbi), share the repo with the VM, open
-   `powerbi/nl_housing_affordability.pbip`, set `MartsFolder` if needed, refresh, compare the *Model checks* page with
-   `powerbi/CHECKS.md` (both income bases). Report any TMDL/DAX error message in the PR. Commit Desktop's first save
-   separately. Decide D-039.
-2. Owner builds the visuals page by page (layout in `powerbi/README.md` §3); Claude reviews screenshots.
-3. Map page after `make setup-geo && make geo` on the Mac.
-4. Teach-back of the 7 reviewer questions of PR #13 (question 1 explained 2026-11-28, owner's restatement pending);
-   Q4 notebook (`02_mortgage_scenarios.ipynb`, D-040): `make build && make notebook-scenarios` on the Mac, review the
-   findings, decide the D-040 parameters, commit the executed notebook and `docs/figures/04_*.png`.
-5. Website (PR #18): owner runs it locally (`make site && make serve-site`) and reviews; decide how Pages gets the
-   data (D-041 open question); add a Q4 section once the scenario notebook has reviewed outputs; optional map after `make geo`.
+- 2026-12-04 / 2026-12-10: Q4 merged (PR #17); the owner executed `02_mortgage_scenarios.ipynb` on the Mac
+  (real CBS build of 2026-11-28) and committed the outputs; website merged (PR #18, 2026-12-12).
+- 2026-12-12 (finish without Power BI): owner decided to drop Power BI (D-042): `powerbi/`, `nl_housing.powerbi`, its
+  tests, `make check-powerbi` and the CI control-value step removed; D-039 superseded. Q4 review before publication
+  (D-040 update): the starters' exemption price cap per year (sourced) and CPI-adjusted other costs are now modelled;
+  finding 3 changed (the exemption widens the G4 gap because the average G4 home is above the 2024 cap; saving time
+  rose since 2011 in all four groups, not none). Verified: a re-run on the owner's build reproduced every text output
+  of the committed notebook and both `docs/figures/04_*.png` pixel for pixel before the change; after it, the notebook
+  re-executed on the same build with all asserts passing. README and this file synced with what is done.
+  The website's Q4 placeholder was removed (owner, 2026-12-12); the method card links to the scenario notebook.
+  22/22 checks, 212 tests (geo extras), lint clean.
+
+## Next steps
+1. Publish the website: owner sets Settings -> Pages -> Source = "GitHub Actions", runs Actions -> "Publish website"
+   (`.github/workflows/pages.yml`, D-041: rebuilds the data from CBS, then deploys `site/`), then check data loading,
+   charts, the income-basis switch, municipality search and the phone layout on the live URL; add the URL to the README.
+2. Owner: CV blurb (business question, source, own contribution, headline result with "relative affordability index
+   (PTI)", links to code and site).
+3. Owner: teach-back of the reviewer questions of PR #13 and PR #15, then the "defend your decisions" walkthrough of
+   D-001…D-042 and a mock interview.
 
 ## Open items
-- Owner: `make setup-geo && make geo` on the Mac (PDOK), then commit `data/reference/municipalities_2026.*`.
+- Owner: confirm the D-040 parameters (other costs EUR 5 000 in 2025 euro as an assumption; caps in `config/scenarios.yaml`).
+- Optional map: `make setup-geo && make geo` on the Mac (PDOK), confirm the PDOK licence (D-014), commit
+  `data/reference/municipalities_2026.*`.
 - Owner: `make lock` on the Mac (P-6: the lock was generated on Linux / Python 3.13).
-- PDOK licence (D-014) — confirm before committing the boundary file.
-- Historical mortgage-rate series (D-013 / D-040, stretch) — owner downloads the monthly DNB rate on new mortgages into
-  `data/external/` and shares the column names; Claude fills `historical_rates` in `config/scenarios.yaml`.
-- End of project: "defend your decisions" walkthrough of D-001…D-039 with the owner.
+- Not pursued: historical DNB mortgage rates (D-013 / D-040 stretch, notebook section 4 stays skipped).
 
 ## Key facts (do not re-derive)
 - Years covered: 2011–2025 (set in `config/cbs_tables.yaml` `project:`); 2025 income preliminary (`Perioden.Status = 'Voorlopig'`).

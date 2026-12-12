@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nl-housing"
 version = "0.1.0"
-description = "Housing affordability across Dutch municipalities (CBS StatLine -> DuckDB -> Power BI)."
+description = "Housing affordability across Dutch municipalities (CBS StatLine -> DuckDB -> notebooks + static website)."
 readme = "README.md"
 requires-python = ">=3.11"   # duckdb 2.x (requirements.txt) has no Python 3.10 wheels
 # Runtime dependencies are pinned in requirements.txt; this file only makes

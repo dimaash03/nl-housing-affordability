@@ -2,7 +2,7 @@
 --   - fct_affordability: exactly 342 municipalities x n_years (15 for 2011-2025, reference.project_settings),
 --     unique on (municipality_code, year)
 --   - each dimension unique on its key, with the expected row count
---   - every fact key exists in its dimension (no orphan rows in Power BI relationships)
+--   - every fact key exists in its dimension (no orphan rows in BI relationships)
 --   - G4 = exactly the four cities of D-010; every municipality has a region group
 with
 

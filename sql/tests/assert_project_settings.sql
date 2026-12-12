@@ -4,7 +4,7 @@
 --   - the growth columns are named *_since_2011_* (D-017). The models compute growth against
 --     base_year from the config, so moving the window start without renaming those columns would
 --     publish e.g. growth since 2013 under a "since 2011" name. This test is the reminder: change
---     the column names (and DATA_DICTIONARY / DAX) together with analysis_years[0].
+--     the column names (and DATA_DICTIONARY) together with analysis_years[0].
 --   - every configured year exists in the fact and in dim_year (no silent truncation)
 
 with

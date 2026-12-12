@@ -76,7 +76,7 @@ def drop_unmanaged(con: duckdb.DuckDBPyConnection, schema: str, keep: set[str]) 
     """Drop tables and views in ``schema`` whose name is not in ``keep``; return the dropped names.
 
     A table that was removed from the config (or a renamed SQL model) would otherwise stay
-    in the database, and marts or Power BI could keep reading stale data (QA P-3 / P-4).
+    in the database, and marts or the website could keep reading stale data (QA P-3 / P-4).
     """
     rows = con.execute(
         """

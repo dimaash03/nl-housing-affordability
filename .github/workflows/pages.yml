@@ -1,0 +1,54 @@
+# Publish the static website (site/) on GitHub Pages (D-041).
+#
+# Manual only: Actions -> "Publish website" -> "Run workflow" (on main).
+# The website data (site/data/site_data.json) is NOT in git ("never commit data files"): this workflow rebuilds it
+# from CBS with the same pipeline as everywhere else (ingest -> load -> transform -> check -> export), then
+# `make site`, and deploys site/. A failing data check stops the deploy, so a CBS outage or a broken revision
+# leaves the previous version online.
+#
+# One-time setup by the owner: Settings -> Pages -> Build and deployment -> Source = "GitHub Actions".
+
+name: Publish website
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: make setup-locked
+      - name: Rebuild the marts from CBS (22 data checks must pass)
+        run: make reproduce
+      - name: Build the website data
+        run: make site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
