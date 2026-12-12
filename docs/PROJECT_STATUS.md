@@ -1,8 +1,9 @@
 # Project status
 
 **Last updated:** 2026-12-12 (finish without Power BI)
-**Current stage:** 6. Write-up and publication — analysis complete (questions 1–4), Power BI dropped (D-042); next:
-publish the website on GitHub Pages and check it in a browser.
+**Current stage:** 6. done — analysis complete (questions 1–4), website live at
+<https://dimaash03.github.io/nl-housing-affordability/>; Power BI dropped (D-042). Remaining items are the owner's
+(CV blurb, teach-back, decisions walkthrough).
 
 Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star schema) → 4. Analysis (notebooks) →
 5. Presentation (static website; Power BI dropped) → 6. Write-up and publication.
@@ -88,14 +89,19 @@ Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star
   The website's Q4 placeholder was removed (owner, 2026-12-12); the method card links to the scenario notebook.
   22/22 checks, 212 tests (geo extras), lint clean.
 
+- 2026-12-12 (publication): PR #19 merged; Pages source set to GitHub Actions; "Publish website" run 49000738081
+  green (CBS ingest, 22/22 checks, deploy). Checked on the live URL: data loads, 15 charts, income-basis switch,
+  municipality search (shareable `?gm=` URL), no console errors; the live JSON equals the owner's 2026-11-28 build
+  (SHA-256 of the content without `generated_at`), so README / KEY_FINDINGS numbers match the site. Phone width
+  (iPhone 13 emulation, same files): no horizontal scroll, no errors.
+
 ## Next steps
-1. Publish the website: owner sets Settings -> Pages -> Source = "GitHub Actions", runs Actions -> "Publish website"
-   (`.github/workflows/pages.yml`, D-041: rebuilds the data from CBS, then deploys `site/`), then check data loading,
-   charts, the income-basis switch, municipality search and the phone layout on the live URL; add the URL to the README.
-2. Owner: CV blurb (business question, source, own contribution, headline result with "relative affordability index
+1. Owner: CV blurb (business question, source, own contribution, headline result with "relative affordability index
    (PTI)", links to code and site).
-3. Owner: teach-back of the reviewer questions of PR #13 and PR #15, then the "defend your decisions" walkthrough of
-   D-001…D-042 and a mock interview.
+2. Owner: teach-back of the reviewer questions of PR #13, PR #15 and PR #19, then the "defend your decisions"
+   walkthrough of D-001…D-042 and a mock interview.
+3. Re-publish after a CBS update: Actions -> "Publish website"; run CI's manual `pipeline` job too, so the committed
+   notebook outputs and README follow the same data.
 
 ## Open items
 - Owner: confirm the D-040 parameters (other costs EUR 5 000 in 2025 euro as an assumption; caps in `config/scenarios.yaml`).

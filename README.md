@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/dimaash03/nl-housing-affordability/actions/workflows/ci.yml/badge.svg)](https://github.com/dimaash03/nl-housing-affordability/actions/workflows/ci.yml)
 
+**Live site: <https://dimaash03.github.io/nl-housing-affordability/>**
+
 > **Status (2026-12-12): complete.** Ingestion from CBS, cleaning, harmonisation to the 2026 municipalities, a star
 > schema (`fct_affordability`, `fct_group_affordability`, three dimensions) with 22 automated data checks, an analysis
 > notebook with three asserted findings and their robustness checks ([Key insights](#key-insights)), a mortgage-rate
@@ -15,7 +17,7 @@
 | 2. Ingestion & staging (CBS OData → DuckDB) | done |
 | 3. Marts: star schema + group aggregates | done |
 | 4. Analysis notebooks (questions 1–3, findings, sensitivity checks; question 4 scenarios) | done |
-| 5. Presentation: static website | built; publication on GitHub Pages pending (D-041) |
+| 5. Presentation: static website | done, [published](https://dimaash03.github.io/nl-housing-affordability/) on GitHub Pages (D-041) |
 | 6. Write-up (insights, limitations) | done |
 
 How affordable is buying a home in the Netherlands, and how has that changed over the last decade?
@@ -307,7 +309,8 @@ the 6 % transfer tax before mid-2011, the starters' age condition. Section 5 of 
 
 ## Website
 
-A static, interactive website in [`site/`](site/README.md) answers business questions 1–3 for a non-technical
+A static, interactive website ([live](https://dimaash03.github.io/nl-housing-affordability/), source in
+[`site/`](site/README.md)) answers business questions 1–3 for a non-technical
 reader: headline figures, G4 vs the rest of the Netherlands over time, sortable rankings with a CSV download, a
 price-growth vs income-growth scatter, and a lookup for every municipality (PTI trend, rank, position among all
 municipalities). Every chart follows the income-basis switch (D-038). It reads one JSON file built from the marts
