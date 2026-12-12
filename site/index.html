@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dutch Housing Affordability</title>
+  <meta name="description" content="House prices versus household income in all 342 Dutch municipalities, 2011-2025: the G4 cities versus the rest of the Netherlands. Built from CBS open data with Python, DuckDB and SQL.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 15 16 5l12 10v12H4z' fill='%23f47230'/%3E%3Crect x='13' y='18' width='6' height='9' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="#top" aria-label="Back to top">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 5l12 10v12H4z"/><rect x="13" y="18" width="6" height="9"/></svg>
+        <span>NL Housing Affordability</span>
+      </a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#trends">Trends</a>
+        <a href="#rankings">Rankings</a>
+        <a href="#growth">Prices vs incomes</a>
+        <a href="#municipality">Municipality</a>
+        <a href="#mortgage">Mortgage</a>
+        <a href="#method">Method</a>
+      </nav>
+      <div class="basis" role="group" aria-label="Income basis">
+        <span class="basis__label" id="basis-label">Income of</span>
+        <button type="button" class="seg" data-basis="all" aria-pressed="true" aria-describedby="basis-label">All households</button>
+        <button type="button" class="seg" data-basis="owner" aria-pressed="false" aria-describedby="basis-label">Owner-occupiers</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow">Data analysis · CBS open data · <span data-bind="year-range"></span></p>
+        <h1>Dutch homes got harder to afford everywhere. The least affordable places are wealthy suburbs, not the big cities.</h1>
+        <p class="lede">
+          The <strong>price-to-income ratio (PTI)</strong> compares the average sale price of existing homes with the median
+          disposable income of the households living in each of the <span data-bind="municipality-count"></span>
+          Dutch municipalities. This site compares the four largest cities (the <abbr title="Amsterdam, Rotterdam, Den Haag, Utrecht">G4</abbr>)
+          with the rest of the country and lets you look up any municipality.
+        </p>
+        <div class="kpis" id="kpis" aria-live="polite"></div>
+        <p class="hero__cta">
+          <a class="btn btn--primary" href="#municipality">Look up a municipality</a>
+          <a class="btn" data-bind="repo-link" href="#">View the code on GitHub</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="wrap readme">
+      <details class="callout" open>
+        <summary>How to read the PTI</summary>
+        <p>
+          PTI = average sale price ÷ median disposable household income. It compares prices with what <em>residents</em> earn,
+          renters included, not with what <em>buyers</em> earn. It mixes a mean with a median, so read it as a relative index,
+          not as "years of income needed to buy". In <span data-bind="headline-year"></span>,
+          <span data-bind="owner-share-g4"></span> % of households in the G4 owned their home against
+          <span data-bind="owner-share-rest"></span> % in the rest of the country. Use the <strong>Owner-occupiers</strong>
+          switch at the top to see every number with the income of homeowners instead.
+        </p>
+      </details>
+    </section>
+
+    <!-- Q1 + Q3: trends -->
+    <section class="section" id="trends">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Question 1 · Question 3</p>
+          <h2>How has affordability changed, and did the G4 pull away?</h2>
+          <p class="section__lede" id="trend-lede"></p>
+        </header>
+        <div class="grid grid--2">
+          <figure class="card">
+            <figcaption>
+              <h3>Price-to-income ratio by region</h3>
+              <div class="toggle">
+                <label><input type="checkbox" id="split3"> Split the rest into Randstad provinces / other</label>
+              </div>
+            </figcaption>
+            <div class="chart" id="chart-groups" role="img" aria-label="Line chart of the price-to-income ratio per region and year"></div>
+            <p class="note"><span data-bind="prelim-note"></span></p>
+          </figure>
+          <figure class="card">
+            <figcaption>
+              <h3>G4 PTI ÷ Rest of NL PTI</h3>
+              <p class="sub">1.0 = equally affordable. Higher = the G4 is relatively less affordable.</p>
+            </figcaption>
+            <div class="chart" id="chart-ratio" role="img" aria-label="Line chart of the ratio of the G4 PTI to the rest of the Netherlands"></div>
+          </figure>
+        </div>
+        <figure class="card card--wide">
+          <figcaption>
+            <h3>Prices versus incomes, indexed to <span data-bind="base-year"></span> = 100</h3>
+            <p class="sub">Solid line = average sale price, dashed line = median household income. Where the solid line is above the dashed one, homes became less affordable.</p>
+          </figcaption>
+          <div class="chart chart--tall" id="chart-index" role="img" aria-label="Indexed price and income lines for the G4 and the rest of the Netherlands"></div>
+        </figure>
+        <figure class="card card--wide">
+          <figcaption>
+            <h3>Provinces in <select id="province-year" class="inline-select" aria-label="Year"></select></h3>
+            <p class="sub">Price-to-income ratio of each province, with the national value as a reference line.</p>
+          </figcaption>
+          <div id="province-bars" class="bars"></div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Q2: rankings -->
+    <section class="section section--alt" id="rankings">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Question 2</p>
+          <h2>Which municipalities are the least and most affordable?</h2>
+          <p class="section__lede" id="rank-lede"></p>
+        </header>
+        <div class="filters" role="group" aria-label="Ranking filters">
+          <label>Year <select id="rank-year"></select></label>
+          <label>Province <select id="rank-province"><option value="">All provinces</option></select></label>
+          <label>Region <select id="rank-region">
+            <option value="">All regions</option>
+            <option value="G4">G4</option>
+            <option value="Rest of Randstad provinces">Rest of Randstad provinces</option>
+            <option value="Rest of NL">Rest of NL</option>
+          </select></label>
+          <label class="filters__search">Search <input type="search" id="rank-search" placeholder="Municipality name" autocomplete="off"></label>
+        </div>
+        <div class="legend legend--block">
+          <span><i style="background:var(--s-g4)"></i>G4</span>
+          <span><i style="background:var(--s-randstad)"></i>Rest of Randstad provinces (Utrecht, Noord-Holland, Zuid-Holland)</span>
+          <span><i style="background:var(--s-rest)"></i>Rest of NL</span>
+        </div>
+        <div class="grid grid--2">
+          <div class="card">
+            <h3>10 least affordable</h3>
+            <div class="bars" id="top-least"></div>
+          </div>
+          <div class="card">
+            <h3>10 most affordable</h3>
+            <div class="bars" id="top-most"></div>
+          </div>
+        </div>
+        <div class="card card--wide">
+          <div class="table-head">
+            <h3>All ranked municipalities <span class="count" id="rank-count"></span></h3>
+            <button type="button" class="btn btn--small" id="rank-csv">Download CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="rank-table">
+              <thead><tr>
+                <th data-sort="rank" class="num" aria-sort="ascending"><button type="button">Rank</button></th>
+                <th data-sort="name"><button type="button">Municipality</button></th>
+                <th data-sort="province"><button type="button">Province</button></th>
+                <th data-sort="pti" class="num"><button type="button">PTI</button></th>
+                <th data-sort="price" class="num"><button type="button">Avg sale price</button></th>
+                <th data-sort="income" class="num"><button type="button">Median income</button></th>
+                <th data-sort="gap" class="num"><button type="button" title="Price growth minus income growth since the base year, percentage points">Price − income growth</button></th>
+                <th data-sort="move" class="num"><button type="button" title="Places moved since the base year, on the panel of municipalities ranked in both years (D-035). Up = less affordable.">Rank change</button></th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn btn--small" id="rank-more">Show all</button>
+          <p class="note">Municipalities with fewer than <span data-bind="low-rel"></span> households are not ranked (D-009); they are still in the municipality lookup. Rank change: ▲ = moved up the least-affordable list since the base year, ▼ = became relatively more affordable. Click a row to open the municipality.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Q3: growth scatter -->
+    <section class="section" id="growth">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Question 3</p>
+          <h2>Where did prices grow faster than incomes?</h2>
+          <p class="section__lede" id="growth-lede"></p>
+        </header>
+        <figure class="card card--wide">
+          <figcaption>
+            <h3>Growth <span data-bind="base-year"></span>–<select id="growth-year" class="inline-select" aria-label="End year"></select>, per municipality</h3>
+            <p class="sub">Each dot is a municipality. Above the diagonal, prices rose faster than incomes. Click a dot to open it.</p>
+          </figcaption>
+          <div class="legend" id="growth-legend"></div>
+          <div class="chart chart--square" id="chart-scatter" role="img" aria-label="Scatter plot of income growth against price growth per municipality"></div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Drill-down -->
+    <section class="section section--alt" id="municipality">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Municipality lookup</p>
+          <h2>How affordable is your municipality?</h2>
+        </header>
+        <div class="lookup">
+          <label for="muni-search" class="visually-hidden">Municipality</label>
+          <input id="muni-search" type="search" list="muni-list" placeholder="Type a municipality, e.g. Utrecht, Groningen, Laren" autocomplete="off">
+          <datalist id="muni-list"></datalist>
+          <div class="chips" id="muni-chips" aria-label="Quick picks"></div>
+        </div>
+        <article class="muni" id="muni" aria-live="polite">
+          <header class="muni__head">
+            <div>
+              <h3 id="muni-name"></h3>
+              <p id="muni-meta" class="muni__meta"></p>
+            </div>
+            <div class="muni__flags" id="muni-flags"></div>
+          </header>
+          <div class="kpis kpis--4" id="muni-kpis"></div>
+          <div class="grid grid--2">
+            <figure class="card">
+              <figcaption><h3>Price-to-income ratio</h3><p class="sub" id="muni-pti-sub"></p></figcaption>
+              <div class="chart" id="chart-muni-pti" role="img" aria-label="PTI of the municipality, its province and the Netherlands"></div>
+            </figure>
+            <figure class="card">
+              <figcaption><h3>Price and income, <span data-bind="base-year"></span> = 100</h3><p class="sub">Solid = sale price, dashed = household income.</p></figcaption>
+              <div class="chart" id="chart-muni-index" role="img" aria-label="Indexed price and income of the municipality and the Netherlands"></div>
+            </figure>
+          </div>
+          <figure class="card card--wide">
+            <figcaption><h3>Where it sits among all municipalities, <span id="muni-strip-year"></span></h3><p class="sub">Every tick is a ranked municipality; left = more affordable, right = less affordable.</p></figcaption>
+            <div class="chart chart--strip" id="chart-muni-strip" role="img" aria-label="Distribution of PTI across municipalities with the selected one highlighted"></div>
+          </figure>
+          <figure class="card card--wide">
+            <figcaption><h3>Rank among ranked municipalities</h3><p class="sub">1 = least affordable, at the top of the axis.</p></figcaption>
+            <div class="chart" id="chart-muni-rank" role="img" aria-label="Rank of the municipality per year"></div>
+          </figure>
+        </article>
+      </div>
+    </section>
+
+    <!-- Q4 placeholder -->
+    <section class="section" id="mortgage">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Question 4 · in progress</p>
+          <h2>What does the average home mean for a median household?</h2>
+        </header>
+        <div class="card card--wide placeholder">
+          <p>
+            The PTI ignores financing. The next part of the project turns prices into <strong>years of saving for the upfront
+            costs</strong> and a <strong>monthly mortgage payment</strong> under different interest-rate scenarios, per
+            municipality. It will appear here once the analysis is reviewed.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Method -->
+    <section class="section section--alt" id="method">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Method</p>
+          <h2>How this was built</h2>
+        </header>
+        <div class="grid grid--3">
+          <div class="card">
+            <h3>Pipeline</h3>
+            <ol class="pipeline">
+              <li><strong>Ingest</strong> CBS tables through the OData API (Python).</li>
+              <li><strong>Load</strong> into DuckDB: raw → staging → marts (SQL, star schema).</li>
+              <li><strong>Test</strong> with SQL data tests and offline unit tests in CI.</li>
+              <li><strong>Analyse</strong> in a notebook whose findings are asserted in code.</li>
+              <li><strong>Publish</strong> the marts to this static site and a Power BI model.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h3>Key choices</h3>
+            <ul>
+              <li>Municipal mergers rebuilt on the 2026 map, so every year compares the same <span data-bind="municipality-count"></span> municipalities.</li>
+              <li>Group values (G4, provinces) are recomputed from prices and incomes, never averages of municipal ratios.</li>
+              <li>Every headline is shown for all households and for owner-occupiers.</li>
+              <li>Rank changes are measured on the municipalities ranked in both years.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Limitations</h3>
+            <ul>
+              <li>No financing costs: mortgage rates are Question 4.</li>
+              <li><span data-bind="latest-year"></span> income is preliminary (marked with *); headlines use <span data-bind="headline-year"></span>.</li>
+              <li>Average price mixes home types; it is not quality-adjusted.</li>
+              <li>Group incomes are household-weighted means of municipal medians (validated against the national median within 2 %).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card card--wide">
+          <h3>Sources</h3>
+          <ul class="sources" id="sources"></ul>
+          <p class="note">Every decision is logged with its alternatives in <a data-bind="repo-link" data-path="/blob/main/docs/DECISIONS_LOG.md" href="#">docs/DECISIONS_LOG.md</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Data © <a href="https://www.cbs.nl/">CBS (Statistics Netherlands)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Data built on <span data-bind="generated-at"></span>.</p>
+      <p><a data-bind="repo-link" href="#">Source code on GitHub</a></p>
+    </div>
+  </footer>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <noscript><p class="wrap">This site needs JavaScript to draw the charts.</p></noscript>
+  <script src="assets/charts.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
