@@ -188,7 +188,7 @@ metrics as (
         avg_sale_price_eur * 100 / cpi_2025_index                as real_avg_sale_price_eur_2025,
         median_disposable_income_eur * 100 / cpi_2025_index      as real_median_disposable_income_eur_2025,
         -- Real values in 2025 euro. PTI needs no real variant: price and income share the deflator.
-        -- Real growth rates are derived from these columns in the analysis layer / DAX (owner decision 2026-11-26).
+        -- Real growth rates are derived from these columns in the analysis layer (owner decision 2026-11-26).
         -- growth vs the same municipality's base-year value (nominal; CPI cancels out of the gap's sign).
         -- The column names keep "2011" (D-017); the base year is settings.base_year = first analysis year.
         (avg_sale_price_eur

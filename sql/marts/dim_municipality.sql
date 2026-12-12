@@ -9,7 +9,7 @@
 --          Rest of Randstad provinces = other municipalities in PV26, PV27, PV28 / Rest of NL).
 --          Flevoland (Almere) stays in Rest of NL (limitation). urbanity_class is the
 --          "Randstad effect vs big-city effect" lens.
---   D-028  province name/code are kept here as well as in dim_province (denormalised), so Power BI
+--   D-028  province name/code are kept here as well as in dim_province (denormalised), so a BI tool
 --          needs one relationship for municipality slicers; dim_province serves province-level facts.
 
 with
@@ -59,7 +59,7 @@ select
         when rp.province_code is not null     then 'Rest of Randstad provinces'
         else 'Rest of NL'
     end                                                               as region_group_3,
-    -- explicit sort keys so Power BI does not order the groups alphabetically
+    -- explicit sort keys so the site and BI tools do not order the groups alphabetically
     case
         when g.municipality_code is not null  then 1
         when rp.province_code is not null     then 2

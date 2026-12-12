@@ -83,12 +83,50 @@ def test_rate_grid_frame_shape_and_monotonic() -> None:
 
 def test_upfront_frame_profiles_and_savings() -> None:
     params = sc.load_scenarios()
-    df = pd.DataFrame({"avg_sale_price_eur": [400_000.0], "median_disposable_income_eur": [40_000.0]})
+    df = pd.DataFrame(
+        {
+            "year": [2024],
+            "avg_sale_price_eur": [400_000.0],
+            "median_disposable_income_eur": [40_000.0],
+            "cpi_2025_index": [100.0],
+        }
+    )
     out = sc.upfront_frame(df, params)
     assert len(out) == len(params.profiles) * len(params.savings_rate_grid)
     starter = out[out["profile"] == "starter"]
     standard = out[out["profile"] == "standard"]
+    assert starter["exemption_applies"].all()
     assert (standard["upfront_cost_eur"].to_numpy() > starter["upfront_cost_eur"].to_numpy()).all()
+
+
+def _starter() -> sc.BuyerProfile:
+    return sc.load_scenarios().profile("starter")
+
+
+def test_starter_exemption_respects_price_cap_and_first_year() -> None:
+    starter = _starter()
+    # 2024 cap is EUR 510 000 (config/scenarios.yaml): at the cap exempt, above it the fallback rate.
+    assert starter.tax_rate(510_000.0, 2024) == 0.0
+    assert starter.tax_rate(516_000.0, 2024) == pytest.approx(0.02)
+    # No exemption before 2021.
+    assert starter.tax_rate(200_000.0, 2020) == pytest.approx(0.02)
+    rates = starter.tax_rate(pd.Series([300_000.0, 600_000.0]), pd.Series([2025, 2025]))
+    assert rates.tolist() == [0.0, pytest.approx(0.02)]
+
+
+def test_other_costs_are_cpi_adjusted() -> None:
+    params = sc.load_scenarios()
+    df = pd.DataFrame(
+        {
+            "year": [2011, 2025],
+            "avg_sale_price_eur": [200_000.0, 200_000.0],
+            "median_disposable_income_eur": [30_000.0, 30_000.0],
+            "cpi_2025_index": [70.0, 100.0],
+        }
+    )
+    out = sc.upfront_frame(df, params).query("profile == 'standard'").drop_duplicates("year").set_index("year")
+    assert out.loc[2025, "other_costs_eur"] == pytest.approx(params.other_costs_eur)
+    assert out.loc[2011, "other_costs_eur"] == pytest.approx(0.7 * params.other_costs_eur)
 
 
 @pytest.mark.parametrize(
@@ -98,6 +136,7 @@ def test_upfront_frame_profiles_and_savings() -> None:
         ("mortgage", "reference_rate_pct", 4.25),
         ("mortgage", "term_years", 0),
         ("upfront_costs", "other_costs_eur", -1),
+        ("upfront_costs", "other_costs_price_year", 2024),
         ("upfront_costs", "reference_savings_rate", 0.2),
         ("upfront_costs", "savings_rate_grid", [0.1, 1.5]),
     ],

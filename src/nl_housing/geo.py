@@ -9,7 +9,7 @@ block); attribution text is in :data:`ATTRIBUTION`.
 Outputs (committable, small)::
 
     data/reference/municipalities_<year>.geojson        # WGS84, for Azure Maps / notebooks
-    data/reference/municipalities_<year>.topojson       # WGS84, quantized, for the Power BI Shape map
+    data/reference/municipalities_<year>.topojson       # WGS84, quantized, for a BI map visual
     data/reference/municipalities_<year>.metadata.json  # provenance, tolerance, sizes, licence
 
 Cache (gitignored)::
@@ -36,7 +36,7 @@ Pipeline and the reasons behind each step:
 5. **Pick the smallest tolerance** from a ladder (0, 10, 25 ... m) whose output is
    below the size target (2 MB), so the map stays as detailed as the budget allows.
 6. **Reproject to WGS84** (EPSG:4326, lon/lat, required by GeoJSON RFC 7946 and by
-   Power BI) and round to 5 decimals (~1 m), then build the TopoJSON from the same
+   web maps) and round to 5 decimals (~1 m), then build the TopoJSON from the same
    simplified coordinates.
 7. **Check the files as written**: the GeoJSON and the decoded TopoJSON must have the
    same municipalities in the same order, valid geometries, and no new gaps/overlaps
@@ -380,7 +380,7 @@ def select_properties(
 ) -> list[dict[str, Any]]:
     """Return new features with only ``keep`` properties (string values trimmed) and the geometry.
 
-    The feature ``id`` and other members are dropped: joins in Power BI use ``statcode``.
+    The feature ``id`` and other members are dropped: joins in a BI tool use ``statcode``.
     """
     out = []
     for f in features:
@@ -578,7 +578,7 @@ def topojson_text(fc: dict[str, Any], quantization: float = TOPO_QUANTIZATION) -
 def decode_topojson(text: str, object_name: str = TOPO_OBJECT_NAME) -> dict[str, Any]:
     """Decode a TopoJSON text back into a GeoJSON FeatureCollection (spec 1.0: delta-encoded arcs).
 
-    Used to check the file that is actually written (QA G-4): what Power BI reads is the
+    Used to check the file that is actually written (QA G-4): what a BI tool reads is the
     quantized TopoJSON, not the GeoJSON it was built from. Each feature gets
     ``properties["statcode"]`` from the geometry ``id`` if the properties lack it.
     """

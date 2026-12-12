@@ -8,11 +8,13 @@ Formulas (docs/DATA_DICTIONARY.md, *Q4 scenario metrics*)::
 
     monthly_payment_eur        = L * r / (1 - (1 + r) ** -n)      L = LTV * price, r = rate / 12, n = 12 * term
     payment_to_income_pct      = 100 * 12 * monthly_payment_eur / income
-    upfront_cost_eur           = transfer_tax_rate * price + other_costs_eur
+    upfront_cost_eur           = transfer_tax_rate * price + other_costs_eur * cpi_2025_index / 100
     upfront_cost_saving_years  = upfront_cost_eur / (savings_rate * income)
 
 ``income`` is the median disposable household income (net of income tax), and the payment is gross of
 mortgage-interest tax relief, so the payment share is an upper bound of the net burden (a stated limitation).
+A profile with an exemption (the starters' exemption from transfer tax) pays its ``transfer_tax_rate`` only in
+years with a price cap and when the price is at or below that cap; otherwise its ``fallback_transfer_tax_rate``.
 
 The optional historical rate series (DNB, downloaded by the owner) is read by :func:`load_historical_rates`
 with the column mapping from the config, because the published file format is not known in advance.
@@ -34,6 +36,7 @@ from nl_housing import config
 logger = logging.getLogger(__name__)
 
 SCENARIOS_CONFIG_NAME = "scenarios.yaml"
+CPI_BASE_YEAR = 2025  # cpi_2025_index in the marts: yearly average CPI, 2025 = 100
 
 
 def scenarios_config_path(root: Path = config.REPO_ROOT) -> Path:
@@ -51,6 +54,24 @@ class BuyerProfile:
     key: str
     label: str
     transfer_tax_rate: float
+    exemption_price_cap_eur: dict[int, float] | None = None
+    fallback_transfer_tax_rate: float | None = None
+
+    def tax_rate(self, price_eur: Any, year: Any) -> Any:
+        """Transfer-tax rate this profile pays on a home of ``price_eur`` bought in ``year`` (element-wise)."""
+        price = np.asarray(price_eur, dtype=float)
+        if self.exemption_price_cap_eur is None:
+            out = np.full(price.shape, self.transfer_tax_rate)
+        else:
+            years = np.broadcast_to(np.asarray(year, dtype=int), price.shape)
+            cap = np.array([self.exemption_price_cap_eur.get(int(y), np.nan) for y in years.ravel()]).reshape(
+                price.shape
+            )
+            applies = ~np.isnan(cap) & (price <= np.nan_to_num(cap, nan=-1.0))
+            out = np.where(applies, self.transfer_tax_rate, self.fallback_transfer_tax_rate)
+        if isinstance(price_eur, pd.Series):
+            return pd.Series(out, index=price_eur.index)
+        return out.item() if out.ndim == 0 else out
 
 
 @dataclass(frozen=True)
@@ -83,6 +104,7 @@ class ScenarioParams:
     reference_rate_pct: float
     profiles: tuple[BuyerProfile, ...]
     other_costs_eur: float
+    other_costs_price_year: int
     savings_rate_grid: tuple[float, ...]
     reference_savings_rate: float
     historical_rates: HistoricalRatesSpec
@@ -122,11 +144,35 @@ def parse_scenarios(raw: dict[str, Any]) -> ScenarioParams:
         rate = float(p.get("transfer_tax_rate", -1))
         if not 0 <= rate < 0.2:
             raise ValueError(f"upfront_costs.profiles.{key}.transfer_tax_rate must be in [0, 0.2)")
-        profiles.append(BuyerProfile(key=str(key), label=str(p.get("label", key)), transfer_tax_rate=rate))
+        caps_raw = p.get("exemption_price_cap_eur")
+        caps = None
+        fallback = None
+        if caps_raw is not None:
+            caps = {int(y): float(c) for y, c in caps_raw.items()}
+            if not caps or any(c <= 0 for c in caps.values()):
+                raise ValueError(f"upfront_costs.profiles.{key}.exemption_price_cap_eur must map years to caps > 0")
+            fallback = float(p.get("fallback_transfer_tax_rate", -1))
+            if not 0 <= fallback < 0.2:
+                raise ValueError(
+                    f"upfront_costs.profiles.{key}.fallback_transfer_tax_rate must be in [0, 0.2) "
+                    "when exemption_price_cap_eur is set"
+                )
+        profiles.append(
+            BuyerProfile(
+                key=str(key),
+                label=str(p.get("label", key)),
+                transfer_tax_rate=rate,
+                exemption_price_cap_eur=caps,
+                fallback_transfer_tax_rate=fallback,
+            )
+        )
 
     other = float(u.get("other_costs_eur", -1))
     if other < 0:
         raise ValueError("upfront_costs.other_costs_eur must be >= 0")
+    price_year = int(u.get("other_costs_price_year", 0))
+    if price_year != CPI_BASE_YEAR:
+        raise ValueError(f"upfront_costs.other_costs_price_year must be {CPI_BASE_YEAR} (the base of cpi_2025_index)")
     s_grid = tuple(float(x) for x in u.get("savings_rate_grid", []))
     if not s_grid or any(not 0 < x < 1 for x in s_grid) or list(s_grid) != sorted(set(s_grid)):
         raise ValueError("upfront_costs.savings_rate_grid must be a strictly increasing list in (0, 1)")
@@ -152,6 +198,7 @@ def parse_scenarios(raw: dict[str, Any]) -> ScenarioParams:
         reference_rate_pct=ref_rate,
         profiles=tuple(profiles),
         other_costs_eur=other,
+        other_costs_price_year=price_year,
         savings_rate_grid=s_grid,
         reference_savings_rate=ref_s,
         historical_rates=hist,
@@ -194,6 +241,11 @@ def payment_to_income_pct(monthly_payment_eur: Any, income_eur: Any) -> Any:
 def upfront_cost_eur(price_eur: Any, transfer_tax_rate: float, other_costs_eur: float) -> Any:
     """Costs the buyer has to pay from savings: transfer tax on the price plus fixed other costs."""
     return transfer_tax_rate * price_eur + other_costs_eur
+
+
+def other_costs_nominal_eur(other_costs_eur: float, cpi_2025_index: Any) -> Any:
+    """Other upfront costs, given in 2025 euro, expressed in euro of the year with this CPI (2025 = 100)."""
+    return other_costs_eur * cpi_2025_index / 100
 
 
 def saving_years(cost_eur: Any, income_eur: Any, savings_rate: float) -> Any:
@@ -254,17 +306,26 @@ def upfront_frame(
     params: ScenarioParams,
     price_col: str = "avg_sale_price_eur",
     income_col: str = "median_disposable_income_eur",
+    year_col: str = "year",
+    cpi_col: str = "cpi_2025_index",
 ) -> pd.DataFrame:
-    """Cross ``df`` with every buyer profile and savings rate and add the saving-years columns."""
-    prof = pd.DataFrame(
-        [
-            {"profile": p.key, "profile_label": p.label, "transfer_tax_rate": p.transfer_tax_rate}
-            for p in params.profiles
-        ]
-    )
+    """Cross ``df`` with every buyer profile and savings rate and add the saving-years columns.
+
+    Adds ``transfer_tax_rate`` (the rate the profile pays on that price in that year), ``exemption_applies``,
+    ``other_costs_eur`` (CPI-adjusted to the year), ``upfront_cost_eur`` and ``upfront_cost_saving_years``.
+    """
     sav = pd.DataFrame({"savings_rate": list(params.savings_rate_grid)})
-    out = df.merge(prof, how="cross").merge(sav, how="cross")
-    out["upfront_cost_eur"] = upfront_cost_eur(out[price_col], out["transfer_tax_rate"], params.other_costs_eur)
+    parts = []
+    for p in params.profiles:
+        part = df.assign(profile=p.key, profile_label=p.label)
+        part["transfer_tax_rate"] = p.tax_rate(part[price_col], part[year_col])
+        part["exemption_applies"] = (
+            part["transfer_tax_rate"] == p.transfer_tax_rate if p.exemption_price_cap_eur is not None else False
+        )
+        parts.append(part)
+    out = pd.concat(parts, ignore_index=True).merge(sav, how="cross")
+    out["other_costs_eur"] = other_costs_nominal_eur(params.other_costs_eur, out[cpi_col])
+    out["upfront_cost_eur"] = upfront_cost_eur(out[price_col], out["transfer_tax_rate"], out["other_costs_eur"])
     out["upfront_cost_saving_years"] = saving_years(out["upfront_cost_eur"], out[income_col], out["savings_rate"])
     return out
 

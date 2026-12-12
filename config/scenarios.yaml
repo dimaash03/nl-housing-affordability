@@ -12,21 +12,31 @@ mortgage:
   reference_rate_pct: 4.0        # rate used for the single headline table; the grid shows the rest
 
 upfront_costs:
-  # Upfront cost = transfer_tax_rate * price + other_costs_eur. These costs cannot be financed at 100 % LTV,
-  # so the buyer has to save them (D-013).
-  # transfer_tax_rate: overdrachtsbelasting for a home the buyer will live in. The owner verifies the rates
-  # and the starters' exemption (age and price cap per year) at belastingdienst.nl before the PR is merged.
-  # The price cap of the exemption is NOT modelled: the "starter" profile is the best case.
+  # Upfront cost = transfer_tax_rate * price + other costs. These costs cannot be financed at 100 % LTV,
+  # so the buyer has to save them (D-013, D-040).
+  # transfer_tax_rate: overdrachtsbelasting on a home the buyer will live in: 2 % (belastingdienst.nl,
+  # checked 2026-12-12). Until mid-2011 the rate was 6 % (CPB evaluation of the 2011-2012 reduction); the
+  # scenarios use 2 % for every year, a stated limitation (notebook section 5).
   profiles:
-    starter:
-      label: "Starter (transfer-tax exemption)"
-      transfer_tax_rate: 0.0
     standard:
       label: "Standard buyer (2 % transfer tax)"
       transfer_tax_rate: 0.02
-  # Notary, valuation, mortgage advice, bank guarantee fee: one fixed amount for every year and region.
-  # Placeholder chosen by the analyst; the owner replaces it with a sourced figure (see D-040).
+    starter:
+      label: "Starter (exemption where it applies)"
+      transfer_tax_rate: 0.0
+      # Startersvrijstelling (buyer aged 18-34): exists from 2021, and only for a home worth no more than the
+      # woningwaardegrens of that year. When the price is above the cap, or the year is before 2021, the
+      # starter pays the fallback rate. The cap is tested against the AVERAGE price of the region, so it says
+      # whether the average home qualifies, not what share of homes does.
+      # Sources (checked 2026-12-12): 2021 (from 1 April) and 2022 EUR 400 000 (Staatscourant 2021-36308,
+      # Taxlive); 2023 EUR 440 000, 2024 EUR 510 000, 2025 EUR 525 000, 2026 EUR 555 000 (SRA, belastingdienst.nl).
+      exemption_price_cap_eur: {2021: 400000, 2022: 400000, 2023: 440000, 2024: 510000, 2025: 525000, 2026: 555000}
+      fallback_transfer_tax_rate: 0.02
+  # Notary, valuation, mortgage advice, bank guarantee (NHG) fee: one amount for every region, in euro of
+  # other_costs_price_year and moved to each year with the CPI (cpi_2025_index), so it does not shrink in real
+  # terms over the period. ANALYST ASSUMPTION, not a measured number (D-040); the cost split varies per buyer.
   other_costs_eur: 5000
+  other_costs_price_year: 2025
   savings_rate_grid: [0.05, 0.10, 0.15]   # share of median disposable household income saved per year
   reference_savings_rate: 0.10
 

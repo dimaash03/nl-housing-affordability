@@ -325,7 +325,7 @@ select
     group_code,
     group_name,
     group_sort,
-    -- one sort value per group_name (group_sort repeats 'Rest of NL' as 2 and 3), so Power BI can use it as
+    -- one sort value per group_name (group_sort repeats 'Rest of NL' as 2 and 3), so a BI tool can use it as
     -- the sort-by column of group_name: Netherlands, G4, Rest of Randstad provinces, Rest of NL, provinces
     case
         when group_type = 'nl'       then 0
