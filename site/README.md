@@ -27,7 +27,6 @@ After a new CBS download: `make build && make site`, then reload the page.
 | Rankings | Q2 | 10 least / most affordable, a sortable and filterable table of all ranked municipalities, rank change since the base year (panel method, D-035), CSV download |
 | Prices vs incomes | Q3 | scatter of income growth vs price growth per municipality with the "prices = incomes" diagonal |
 | Municipality | Q1, Q2 | lookup of any municipality: KPIs, PTI vs its province and NL, price and income index, position among all municipalities, rank over time |
-| Mortgage | Q4 | placeholder until the mortgage-scenario analysis is merged |
 | Method | — | pipeline, key choices, limitations, CBS sources |
 
 The **income basis** switch (all households / owner-occupiers, D-038) at the top changes every figure, chart and

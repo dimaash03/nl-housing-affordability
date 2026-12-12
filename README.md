@@ -93,7 +93,7 @@ Definitions: [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md); model notes: [s
 
 ```
 nl-housing-affordability/
-├── .github/workflows/ # CI: lint + unit tests (Python 3.11 and 3.13, geo extras); manual full pipeline run
+├── .github/workflows/ # CI: lint + unit tests (Python 3.11 and 3.13, geo extras); manual full pipeline run; Pages deploy
 ├── config/            # cbs_tables.yaml (tables to ingest) + an example file; scenarios.yaml (Q4 assumptions)
 ├── data/
 │   ├── raw/           # CBS downloads, one folder per table (gitignored)
@@ -311,7 +311,9 @@ A static, interactive website in [`site/`](site/README.md) answers business ques
 reader: headline figures, G4 vs the rest of the Netherlands over time, sortable rankings with a CSV download, a
 price-growth vs income-growth scatter, and a lookup for every municipality (PTI trend, rank, position among all
 municipalities). Every chart follows the income-basis switch (D-038). It reads one JSON file built from the marts
-(`make site`, D-041) and needs no server-side code. Run it locally:
+(`make site`, D-041) and needs no server-side code. It is published by the manual workflow *Publish website*
+(`.github/workflows/pages.yml`), which rebuilds the data from CBS, runs the data checks and deploys `site/` to
+GitHub Pages; the JSON is never committed. Run it locally:
 `make export && make site && make serve-site`, then open <http://localhost:8000>.
 
 ## Limitations

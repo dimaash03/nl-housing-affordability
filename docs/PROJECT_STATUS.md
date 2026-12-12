@@ -85,15 +85,16 @@ Stages: 1. Scoping / data sourcing → 2. Ingestion & staging → 3. Marts (star
   rose since 2011 in all four groups, not none). Verified: a re-run on the owner's build reproduced every text output
   of the committed notebook and both `docs/figures/04_*.png` pixel for pixel before the change; after it, the notebook
   re-executed on the same build with all asserts passing. README and this file synced with what is done.
+  The website's Q4 placeholder was removed (owner, 2026-12-12); the method card links to the scenario notebook.
   22/22 checks, 212 tests (geo extras), lint clean.
 
 ## Next steps
-1. Publish the website on GitHub Pages (D-041: how `site_data.json` is built at deploy), then check data loading,
+1. Publish the website: owner sets Settings -> Pages -> Source = "GitHub Actions", runs Actions -> "Publish website"
+   (`.github/workflows/pages.yml`, D-041: rebuilds the data from CBS, then deploys `site/`), then check data loading,
    charts, the income-basis switch, municipality search and the phone layout on the live URL; add the URL to the README.
-2. Optional: a Q4 section on the website from `nl_housing.scenarios` (replaces the placeholder) — or remove the placeholder.
-3. Owner: CV blurb (business question, source, own contribution, headline result with "relative affordability index
+2. Owner: CV blurb (business question, source, own contribution, headline result with "relative affordability index
    (PTI)", links to code and site).
-4. Owner: teach-back of the reviewer questions of PR #13 and PR #15, then the "defend your decisions" walkthrough of
+3. Owner: teach-back of the reviewer questions of PR #13 and PR #15, then the "defend your decisions" walkthrough of
    D-001…D-042 and a mock interview.
 
 ## Open items
